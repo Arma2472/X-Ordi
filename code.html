@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Windows Web</title>
+  <style>
+    :root {
+      --taskbar-h: 44px;
+      --accent: #0078d4;
+      --glass: rgba(24, 30, 42, 0.88);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, #1d4ed8 0%, transparent 45%),
+        radial-gradient(circle at 80% 75%, #0ea5e9 0%, transparent 45%),
+        linear-gradient(135deg, #0b1220 0%, #132238 100%);
+    }
+
+    /* Écrans système (Boot & Lock) */
+    .sys-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .sys-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Boot Windows 11 */
+    #boot-screen {
+      background: #05070c;
+      gap: 36px;
+    }
+
+    .boot-logo {
+      width: 84px;
+      height: 84px;
+      filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.35));
+    }
+
+    .boot-loader {
+      width: 220px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .boot-bar {
+      position: absolute;
+      left: -45%;
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #2563eb);
+      animation: boot-slide 1.2s ease-in-out infinite;
+    }
+
+    @keyframes boot-slide {
+      0% { left: -45%; }
+      100% { left: 105%; }
+    }
+
+    /* Écran de connexion */
+    #login-screen {
+      background:
+        radial-gradient(circle at 25% 25%, rgba(29, 78, 216, 0.55) 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(14, 165, 233, 0.45) 0%, transparent 45%),
+        linear-gradient(135deg, #070c16 0%, #101c30 100%);
+      backdrop-filter: blur(18px);
+      padding: 20px;
+    }
+
+    .login-card {
+      width: min(360px, 92vw);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .avatar {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      display: grid;
+      place-items: center;
+      font-size: 1.7rem;
+      font-weight: 700;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .login-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .login-form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .login-input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(2, 6, 23, 0.75);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      user-select: text;
+    }
+
+    .login-input:focus {
+      border-color: #38bdf8;
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .login-btn:hover { background: #1d8ae0; }
+
+    .login-error {
+      min-height: 18px;
+      font-size: 0.84rem;
+      color: #f87171;
+      text-align: center;
+    }
+
+    .login-actions {
+      display: flex;
+      gap: 14px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    .link-btn {
+      background: none;
+      border: 0;
+      color: #94a3b8;
+      cursor: pointer;
+      text-decoration: underline;
+      font-size: 0.8rem;
+    }
+
+    .link-btn:hover { color: #e2e8f0; }
+
+    /* Bureau */
+    .desktop {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - var(--taskbar-h));
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-content: flex-start;
+    }
+
+    .icon {
+      width: 98px;
+      padding: 8px 6px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .icon:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .icon-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .badge-pm { background: #22c55e; color: #052e16; }
+    .badge-calc { background: #38bdf8; color: #082f49; }
+    .badge-about { background: #a855f7; color: #faf5ff; }
+
+    .icon span {
+      font-size: 0.78rem;
+      line-height: 1.15;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Fenêtres */
+    .window {
+      position: absolute;
+      display: none;
+      flex-direction: column;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      z-index: 10;
+    }
+
+    .window.open { display: flex; }
+
+    #win-paper-mincraft {
+      top: 44px;
+      left: 140px;
+      width: min(920px, calc(100vw - 40px));
+      height: min(580px, calc(100vh - var(--taskbar-h) - 70px));
+    }
+
+    #win-calc {
+      top: 72px;
+      left: 220px;
+      width: 320px;
+      height: 460px;
+    }
+
+    #win-about {
+      top: 58px;
+      left: 180px;
+      width: min(860px, calc(100vw - 40px));
+      height: min(540px, calc(100vh - var(--taskbar-h) - 70px));
+    }
+
+    .titlebar {
+      height: 36px;
+      background: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px 0 12px;
+      cursor: grab;
+    }
+
+    .titlebar:active { cursor: grabbing; }
+
+    .win-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .win-controls { display: flex; gap: 4px; }
+
+    .win-btn {
+      width: 32px;
+      height: 26px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .win-btn:hover { background: rgba(255, 255, 255, 0.14); }
+    .win-btn.close:hover { background: #dc2626; }
+
+    .win-body {
+      position: relative;
+      flex: 1;
+      background: #020617;
+      display: flex;
+      flex-direction: column;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .fallback {
+      display: none;
+      position: absolute;
+      inset: 0;
+      padding: 24px;
+      text-align: center;
+      align-content: center;
+      gap: 12px;
+      background: #0f172a;
+    }
+
+    .fallback.show { display: grid; }
+
+    .fallback a {
+      justify-self: center;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    /* Calculatrice */
+    .calc-app {
+      flex: 1;
+      padding: 12px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 10px;
+      background: #0b1324;
+    }
+
+    .calc-display {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: right;
+    }
+
+    .calc-expr {
+      min-height: 18px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .calc-value {
+      font-size: 1.9rem;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .calc-key {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background: #1e293b;
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .calc-key:hover { background: #334155; }
+    .calc-key.op { background: #1d4ed8; }
+    .calc-key.op:hover { background: #2563eb; }
+    .calc-key.eq { background: #0284c7; }
+    .calc-key.eq:hover { background: #0369a1; }
+    .calc-key.span-2 { grid-column: span 2; }
+
+    /* Menu Démarrer */
+    .start-menu {
+      position: fixed;
+      left: 10px;
+      bottom: calc(var(--taskbar-h) + 8px);
+      width: 280px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 30;
+    }
+
+    .start-menu.open { display: flex; }
+
+    .start-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .start-item:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* Barre des tâches */
+    .taskbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--taskbar-h);
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .task-left { display: flex; align-items: center; gap: 8px; }
+
+    .start-btn {
+      width: 36px;
+      height: 34px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .start-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .start-btn:active { transform: scale(0.95); }
+
+    .win11-logo {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    .task-app {
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      cursor: pointer;
+      display: none;
+    }
+
+    .task-app.visible { display: inline-flex; align-items: center; }
+
+    .clock { font-size: 0.82rem; padding-right: 6px; }
+  </style>
+</head>
+<body>
+  <!-- Écran de boot Windows 11 -->
+  <section class="sys-screen" id="boot-screen" aria-label="Démarrage Windows 11">
+    <svg class="boot-logo" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2" y="2" width="9.2" height="9.2" rx="1.2" fill="#38bdf8" />
+      <rect x="12.8" y="2" width="9.2" height="9.2" rx="1.2" fill="#0ea5e9" />
+      <rect x="2" y="12.8" width="9.2" height="9.2" rx="1.2" fill="#0284c7" />
+      <rect x="12.8" y="12.8" width="9.2" height="9.2" rx="1.2" fill="#2563eb" />
+    </svg>
+    <div class="boot-loader">
+      <div class="boot-bar"></div>
+    </div>
+  </section>
+
+  <!-- Écran de connexion -->
+  <section class="sys-screen hidden" id="login-screen" aria-label="Connexion">
+    <div class="login-card">
+      <div class="avatar">U</div>
+      <h1 class="login-title">Connexion</h1>
+      <form class="login-form" id="login-form" novalidate>
+        <input
+          class="login-input"
+          id="login-user"
+          type="text"
+          placeholder="Nom d'utilisateur"
+          autocomplete="username"
+        />
+        <input
+          class="login-input"
+          id="login-pass"
+          type="password"
+          placeholder="Mot de passe"
+          autocomplete="current-password"
+        />
+        <button class="login-btn" id="login-submit" type="submit">Se connecter</button>
+      </form>
+      <div class="login-error" id="login-error" role="alert"></div>
+      <div class="login-actions">
+        <button class="link-btn" type="button" id="replay-boot">Revoir le boot</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bureau -->
+  <main class="desktop" id="desktop">
+    <div class="icon" id="icon-paper-mincraft" title="Ouvrir Paper Mincraft">
+      <div class="icon-badge badge-pm">PM</div>
+      <span>Paper Mincraft</span>
+    </div>
+
+    <div class="icon" id="icon-calc" title="Ouvrir Calculatrice">
+      <div class="icon-badge badge-calc">+/-</div>
+      <span>Calculatrice</span>
+    </div>
+
+    <div class="icon" id="icon-about" title="Ouvrir a propo">
+      <div class="icon-badge badge-about">i</div>
+      <span>a propo</span>
+    </div>
+
+    <!-- Fenêtre Paper Mincraft -->
+    <section class="window" id="win-paper-mincraft" aria-label="Fenêtre Paper Mincraft">
+      <div class="titlebar" data-win="win-paper-mincraft">
+        <div class="win-title">Paper Mincraft — paper Mincraft.html</div>
+        <div class="win-controls">
+          <button class="win-btn" data-action="min" data-win="win-paper-mincraft" title="Réduire">—</button>
+          <button class="win-btn" data-action="max" data-win="win-paper-mincraft" title="Agrandir">□</button>
+          <button class="win-btn close" data-action="close-pm" data-win="win-paper-mincraft" title="Fermer">✕</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <iframe id="game-frame" src="about:blank" allow="autoplay; fullscreen; gamepad"></iframe>
+        <div class="fallback" id="fallback">
+          <div>Impossible d'afficher <code>paper Mincraft.html</code> dans la fenêtre (blocage local ou iframe).</div>
+          <a id="direct-link" href="./paper%20Mincraft.html">Ouvrir dans l'onglet</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fenêtre Calculatrice -->
+    <section class="window" id="win-calc" aria-label="Fenêtre Calculatrice">
+      <div class="titlebar" data-win="win-calc">
+        <div class="win-title">Calculatrice</div>
+        <div class="win-controls">
+          <button class="win-btn" data-action="min" data-win="win-calc" title="Réduire">—</button>
+          <button class="win-btn" data-action="max" data-win="win-calc" title="Agrandir">□</button>
+          <button class="win-btn close" data-action="close" data-win="win-calc" title="Fermer">✕</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <div class="calc-app">
+          <div class="calc-display">
+            <div class="calc-expr" id="calc-expr"></div>
+            <div class="calc-value" id="calc-value">0</div>
+          </div>
+          <div class="calc-grid" id="calc-grid">
+            <button class="calc-key" data-k="C">C</button>
+            <button class="calc-key" data-k="DEL">⌫</button>
+            <button class="calc-key op" data-k="%">%</button>
+            <button class="calc-key op" data-k="/">÷</button>
+
+            <button class="calc-key" data-k="7">7</button>
+            <button class="calc-key" data-k="8">8</button>
+            <button class="calc-key" data-k="9">9</button>
+            <button class="calc-key op" data-k="*">×</button>
+
+            <button class="calc-key" data-k="4">4</button>
+            <button class="calc-key" data-k="5">5</button>
+            <button class="calc-key" data-k="6">6</button>
+            <button class="calc-key op" data-k="-">−</button>
+
+            <button class="calc-key" data-k="1">1</button>
+            <button class="calc-key" data-k="2">2</button>
+            <button class="calc-key" data-k="3">3</button>
+            <button class="calc-key op" data-k="+">+</button>
+
+            <button class="calc-key span-2" data-k="0">0</button>
+            <button class="calc-key" data-k=".">.</button>
+            <button class="calc-key eq" data-k="=">=</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fenêtre a propo -->
+    <section class="window" id="win-about" aria-label="Fenêtre a propo">
+      <div class="titlebar" data-win="win-about">
+        <div class="win-title">a propo — https://arma2472.github.io</div>
+        <div class="win-controls">
+          <button class="win-btn" data-action="min" data-win="win-about" title="Réduire">—</button>
+          <button class="win-btn" data-action="max" data-win="win-about" title="Agrandir">□</button>
+          <button class="win-btn close" data-action="close-about" data-win="win-about" title="Fermer">✕</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <iframe id="about-frame" src="about:blank" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+        <div class="fallback" id="about-fallback">
+          <div>Impossible d'afficher <code>https://arma2472.github.io</code> dans la fenêtre (blocage iframe ou hors ligne).</div>
+          <a href="https://arma2472.github.io" target="_blank" rel="noopener noreferrer">Ouvrir dans l'onglet</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="start-menu" id="start-menu">
+    <button class="start-item" id="start-paper-mincraft">
+      <span>🟩</span>
+      <span>Paper Mincraft</span>
+    </button>
+    <button class="start-item" id="start-calc">
+      <span>🧮</span>
+      <span>Calculatrice</span>
+    </button>
+    <button class="start-item" id="start-about">
+      <span>ℹ️</span>
+      <span>a propo</span>
+    </button>
+    <button class="start-item" id="start-direct-tab">
+      <span>↗</span>
+      <span>Ouvrir Paper Mincraft en plein onglet</span>
+    </button>
+    <button class="start-item" id="start-lock">
+      <span>🔒</span>
+      <span>Verrouiller</span>
+    </button>
+  </nav>
+
+  <footer class="taskbar">
+    <div class="task-left">
+      <button class="start-btn" id="start-btn" aria-label="Menu Démarrer" title="Démarrer">
+        <svg class="win11-logo" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="2" width="9.2" height="9.2" rx="1.2" fill="#38bdf8" />
+          <rect x="12.8" y="2" width="9.2" height="9.2" rx="1.2" fill="#0ea5e9" />
+          <rect x="2" y="12.8" width="9.2" height="9.2" rx="1.2" fill="#0284c7" />
+          <rect x="12.8" y="12.8" width="9.2" height="9.2" rx="1.2" fill="#2563eb" />
+        </svg>
+      </button>
+      <button class="task-app" id="task-paper-mincraft" data-win="win-paper-mincraft">Paper Mincraft</button>
+      <button class="task-app" id="task-calc" data-win="win-calc">Calculatrice</button>
+      <button class="task-app" id="task-about" data-win="win-about">a propo</button>
+    </div>
+    <div class="clock" id="clock">--:--</div>
+  </footer>
+
+  <script>
+    const PAPER_MINCRAFT_URL = "./paper%20Mincraft.html";
+    const ABOUT_URL = "https://arma2472.github.io";
+    const EXPECTED_USER = "uixdev";
+    const EXPECTED_PASS = "bg72";
+
+    const bootScreen = document.getElementById("boot-screen");
+    const loginScreen = document.getElementById("login-screen");
+    const loginForm = document.getElementById("login-form");
+    const loginUser = document.getElementById("login-user");
+    const loginPass = document.getElementById("login-pass");
+    const loginError = document.getElementById("login-error");
+
+    let bootTimer = null;
+
+    function showLogin() {
+      clearTimeout(bootTimer);
+      bootScreen.classList.add("hidden");
+      loginScreen.classList.remove("hidden");
+      setTimeout(() => loginUser.focus(), 50);
+    }
+
+    function runBootSequence(durationMs = 2200) {
+      clearTimeout(bootTimer);
+      loginScreen.classList.add("hidden");
+      bootScreen.classList.remove("hidden");
+      bootTimer = setTimeout(showLogin, durationMs);
+    }
+
+    function attemptLogin(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const u = (loginUser.value || "").trim().toLowerCase();
+      const p = (loginPass.value || "").trim();
+
+      if (u === EXPECTED_USER && p === EXPECTED_PASS) {
+        loginError.textContent = "";
+        loginPass.value = "";
+        bootScreen.classList.add("hidden");
+        loginScreen.classList.add("hidden");
+      } else {
+        loginError.textContent = "Identifiants incorrects.";
+      }
+    }
+
+    loginForm.addEventListener("submit", attemptLogin);
+    document.getElementById("login-submit").addEventListener("click", attemptLogin);
+
+    document.getElementById("replay-boot").addEventListener("click", () => {
+      loginError.textContent = "";
+      runBootSequence(1800);
+    });
+
+    document.getElementById("start-lock").addEventListener("click", () => {
+      startMenu.classList.remove("open");
+      loginError.textContent = "";
+      loginPass.value = "";
+      showLogin();
+    });
+
+    const winPM = document.getElementById("win-paper-mincraft");
+    const winCalc = document.getElementById("win-calc");
+    const winAbout = document.getElementById("win-about");
+    const frame = document.getElementById("game-frame");
+    const aboutFrame = document.getElementById("about-frame");
+    const fallback = document.getElementById("fallback");
+    const aboutFallback = document.getElementById("about-fallback");
+    const directLink = document.getElementById("direct-link");
+    const taskPM = document.getElementById("task-paper-mincraft");
+    const taskCalc = document.getElementById("task-calc");
+    const taskAbout = document.getElementById("task-about");
+    const startMenu = document.getElementById("start-menu");
+
+    let topZ = 10;
+    directLink.href = PAPER_MINCRAFT_URL;
+
+    function focusWin(win) {
+      topZ += 1;
+      win.style.zIndex = String(topZ);
+      win.classList.add("open");
+    }
+
+    function openPaperMincraft() {
+      startMenu.classList.remove("open");
+      focusWin(winPM);
+      taskPM.classList.add("visible");
+      fallback.classList.remove("show");
+
+      if (frame.getAttribute("src") === "about:blank") {
+        frame.src = PAPER_MINCRAFT_URL;
+      }
+
+      setTimeout(() => {
+        try {
+          const href = frame.contentWindow?.location?.href;
+          if (!href || href === "about:blank") fallback.classList.add("show");
+        } catch {
+          // Origine différente ou restreinte
+        }
+      }, 1200);
+    }
+
+    function openCalc() {
+      startMenu.classList.remove("open");
+      focusWin(winCalc);
+      taskCalc.classList.add("visible");
+    }
+
+    function openAbout() {
+      startMenu.classList.remove("open");
+      focusWin(winAbout);
+      taskAbout.classList.add("visible");
+      aboutFallback.classList.remove("show");
+
+      if (aboutFrame.getAttribute("src") === "about:blank") {
+        aboutFrame.src = ABOUT_URL;
+      }
+
+      setTimeout(() => {
+        try {
+          const href = aboutFrame.contentWindow?.location?.href;
+          if (!href || href === "about:blank") aboutFallback.classList.add("show");
+        } catch {
+          // Origine externe : si bloquée par X-Frame-Options/CSP, l'utilisateur peut cliquer le lien
+        }
+      }, 1800);
+    }
+
+    document.getElementById("icon-paper-mincraft").addEventListener("click", openPaperMincraft);
+    document.getElementById("start-paper-mincraft").addEventListener("click", openPaperMincraft);
+    document.getElementById("icon-calc").addEventListener("click", openCalc);
+    document.getElementById("start-calc").addEventListener("click", openCalc);
+    document.getElementById("icon-about").addEventListener("click", openAbout);
+    document.getElementById("start-about").addEventListener("click", openAbout);
+
+    document.getElementById("start-direct-tab").addEventListener("click", () => {
+      window.location.assign(PAPER_MINCRAFT_URL);
+    });
+
+    [taskPM, taskCalc, taskAbout].forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const win = document.getElementById(btn.dataset.win);
+        if (!win) return;
+        if (win.classList.contains("open") && Number(win.style.zIndex || 10) === topZ) {
+          win.classList.remove("open");
+        } else {
+          focusWin(win);
+        }
+      });
+    });
+
+    document.getElementById("start-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      startMenu.classList.toggle("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!startMenu.contains(e.target) && !e.target.closest("#start-btn")) {
+        startMenu.classList.remove("open");
+      }
+    });
+
+    // Contrôles de fenêtre
+    const maxState = new Map();
+    document.querySelectorAll(".win-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const win = document.getElementById(btn.dataset.win);
+        if (!win) return;
+        const action = btn.dataset.action;
+
+        if (action === "min") {
+          win.classList.remove("open");
+        } else if (action === "close") {
+          win.classList.remove("open");
+          if (win === winCalc) taskCalc.classList.remove("visible");
+        } else if (action === "close-pm") {
+          win.classList.remove("open");
+          taskPM.classList.remove("visible");
+          frame.src = "about:blank";
+        } else if (action === "close-about") {
+          win.classList.remove("open");
+          taskAbout.classList.remove("visible");
+          aboutFrame.src = "about:blank";
+        } else if (action === "max") {
+          const cur = maxState.get(win.id);
+          if (!cur) {
+            maxState.set(win.id, {
+              top: win.style.top,
+              left: win.style.left,
+              width: win.style.width,
+              height: win.style.height
+            });
+            win.style.top = "0px";
+            win.style.left = "0px";
+            win.style.width = "100vw";
+            win.style.height = "calc(100vh - var(--taskbar-h))";
+          } else {
+            Object.assign(win.style, cur);
+            maxState.delete(win.id);
+          }
+        }
+      });
+    });
+
+    // Déplacement des fenêtres
+    let drag = null;
+    document.querySelectorAll(".titlebar").forEach((bar) => {
+      bar.addEventListener("mousedown", (e) => {
+        if (e.target.closest("button")) return;
+        const win = document.getElementById(bar.dataset.win);
+        if (!win || maxState.has(win.id)) return;
+        focusWin(win);
+        const rect = win.getBoundingClientRect();
+        drag = { win, dx: e.clientX - rect.left, dy: e.clientY - rect.top };
+      });
+    });
+
+    document.addEventListener("mousemove", (e) => {
+      if (!drag) return;
+      const taskbarH = 44;
+      const maxX = Math.max(0, window.innerWidth - 120);
+      const maxY = Math.max(0, window.innerHeight - taskbarH - 40);
+      drag.win.style.left = `${Math.min(maxX, Math.max(0, e.clientX - drag.dx))}px`;
+      drag.win.style.top = `${Math.min(maxY, Math.max(0, e.clientY - drag.dy))}px`;
+    });
+    document.addEventListener("mouseup", () => { drag = null; });
+
+    // Logique Calculatrice (sans eval)
+    const exprEl = document.getElementById("calc-expr");
+    const valEl = document.getElementById("calc-value");
+    let current = "0";
+    let prev = null;
+    let op = null;
+    let resetNext = false;
+
+    function renderCalc() {
+      valEl.textContent = current;
+      exprEl.textContent = prev !== null && op ? `${prev} ${op}` : "";
+    }
+
+    function compute(a, b, operator) {
+      const x = Number(a);
+      const y = Number(b);
+      if (Number.isNaN(x) || Number.isNaN(y)) return "Erreur";
+      switch (operator) {
+        case "+": return String(x + y);
+        case "-": return String(x - y);
+        case "*": return String(x * y);
+        case "/": return y === 0 ? "Erreur" : String(x / y);
+        case "%": return String((x * y) / 100);
+        default: return b;
+      }
+    }
+
+    function handleCalcKey(k) {
+      if (k === "C") {
+        current = "0";
+        prev = null;
+        op = null;
+        resetNext = false;
+      } else if (k === "DEL") {
+        if (resetNext) {
+          current = "0";
+          resetNext = false;
+        } else {
+          current = current.length > 1 ? current.slice(0, -1) : "0";
+        }
+      } else if (k === ".") {
+        if (resetNext) {
+          current = "0.";
+          resetNext = false;
+        } else if (!current.includes(".")) {
+          current += ".";
+        }
+      } else if (["+", "-", "*", "/", "%"].includes(k)) {
+        if (prev !== null && op && !resetNext) {
+          current = compute(prev, current, op);
+        }
+        prev = current === "Erreur" ? null : current;
+        op = current === "Erreur" ? null : k;
+        resetNext = true;
+      } else if (k === "=") {
+        if (prev !== null && op) {
+          current = compute(prev, current, op);
+          prev = null;
+          op = null;
+          resetNext = true;
+        }
+      } else if (/^\d$/.test(k)) {
+        if (current === "0" || resetNext) {
+          current = k;
+          resetNext = false;
+        } else {
+          current += k;
+        }
+      }
+      renderCalc();
+    }
+
+    document.getElementById("calc-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".calc-key");
+      if (btn) handleCalcKey(btn.dataset.k);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (loginScreen && !loginScreen.classList.contains("hidden")) return;
+      if (!winCalc.classList.contains("open")) return;
+      if (/^[0-9+\-*/.%]$/.test(e.key)) handleCalcKey(e.key);
+      else if (e.key === "Enter" || e.key === "=") { e.preventDefault(); handleCalcKey("="); }
+      else if (e.key === "Backspace") handleCalcKey("DEL");
+      else if (e.key === "Escape") handleCalcKey("C");
+    });
+
+    // Horloge
+    const clock = document.getElementById("clock");
+    const updateClock = () => {
+      const now = new Date();
+      clock.textContent = now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    };
+    updateClock();
+    setInterval(updateClock, 15000);
+    renderCalc();
+
+    // Lance le boot au chargement
+    runBootSequence(2200);
+  </script>
+</body>
+</html>
